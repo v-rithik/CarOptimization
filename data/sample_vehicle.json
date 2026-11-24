@@ -1,0 +1,53 @@
+{
+  "vehicle": {
+    "manufacturer": "Maruti Suzuki",
+    "model": "Omni",
+    "year": 2005,
+    "mass_kg": 800,
+    "driver_mass_kg": 75,
+    "description": "Reference microvan with a Suzuki F8B petrol engine and four-speed manual RWD transmission."
+  },
+  "engine": {
+    "displacement_cc": 796,
+    "cylinders": 3,
+    "fuel_type": "petrol",
+    "aspiration": "naturally_aspirated",
+    "stock_power_ps": 37.0,
+    "power_rpm": 5000,
+    "peak_torque_nm": 62.0,
+    "peak_torque_rpm": 3000,
+    "idle_rpm": 850,
+    "redline_rpm": 5500
+  },
+  "transmission": {
+    "type": "manual",
+    "num_gears": 4,
+    "gear_ratios": [3.571, 2.158, 1.345, 0.939],
+    "final_drive": 4.444,
+    "drivetrain": "RWD",
+    "drivetrain_efficiency": 0.86
+  },
+  "wheels": {
+    "tyre_width_mm": 145,
+    "aspect_ratio": 80,
+    "rim_diameter_in": 12,
+    "tyre_pressure_psi": 30.0,
+    "wheel_radius_m": 0.2684
+  },
+  "aerodynamics": {
+    "drag_coefficient": 0.48,
+    "frontal_area_m2": 2.05
+  },
+  "resistance": {
+    "rolling_resistance_coeff": 0.015
+  },
+  "provenance_and_scientific_notes": {
+    "reference_dataset": "Values recorded from the existing project during initial analysis. External specification sources have not been independently verified.",
+    "driver_mass_kg": "Assumed test occupant mass: 75 kg.",
+    "drivetrain_efficiency": "Assumed mechanical efficiency: 0.86.",
+    "wheel_radius_m": "Calculated from the supplied tyre dimensions using the ISO sizing equation.",
+    "drag_coefficient": "Modelled estimate for a compact flat-front van.",
+    "frontal_area_m2": "Modelled frontal-area estimate.",
+    "rolling_resistance_coeff": "Assumed radial-tyre rolling resistance coefficient."
+  }
+}
