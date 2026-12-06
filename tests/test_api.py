@@ -87,6 +87,45 @@ class TestVehicleAPI(unittest.TestCase):
             "http://localhost:5173",
         )
 
+    def test_sample_vehicles_list_and_selection(self):
+        response = self.client.get("/api/sample-vehicles")
+        self.assertEqual(response.status_code, 200)
+        payload = response.get_json()
+        self.assertEqual(payload["default_id"], "maruti_suzuki_omni")
+        vehicles = payload["vehicles"]
+        self.assertEqual(
+            [v["label"] for v in vehicles],
+            ["Maruti Suzuki Omni", "Hyundai i20", "Honda City"],
+        )
+        for item in vehicles:
+            self.assertIn("data", item)
+            validated = self.client.post("/api/validate", json=item["data"])
+            self.assertEqual(validated.status_code, 200)
+
+        i20 = self.client.get("/api/sample-vehicle?id=hyundai_i20")
+        self.assertEqual(i20.status_code, 200)
+        self.assertEqual(i20.get_json()["data"]["vehicle"]["model"], "i20")
+
+        city = self.client.get("/api/sample-vehicle?id=honda_city")
+        self.assertEqual(city.status_code, 200)
+        self.assertEqual(city.get_json()["data"]["vehicle"]["model"], "City")
+
+        missing = self.client.get("/api/sample-vehicle?id=unknown")
+        self.assertEqual(missing.status_code, 404)
+
+    def test_validate_returns_structured_field_errors(self):
+        self.sample["vehicle"]["mass_kg"] = -10
+        self.sample["engine"]["redline_rpm"] = 4500
+        self.sample["transmission"]["gear_ratios"][0] = 0
+        response = self.client.post("/api/validate", json=self.sample)
+        self.assertEqual(response.status_code, 400)
+        result = response.get_json()
+        self.assertFalse(result["valid"])
+        field_errors = result["field_errors"]
+        self.assertIn("vehicle.mass_kg", field_errors)
+        self.assertIn("engine.redline_rpm", field_errors)
+        self.assertIn("transmission.gear_ratios.0", field_errors)
+
 
 if __name__ == "__main__":
     unittest.main()

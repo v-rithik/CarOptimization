@@ -82,3 +82,31 @@ class TestWorkflowAPI(unittest.TestCase):
         self.assertEqual(response.status_code, 500)
         self.assertTrue(response.is_json)
         self.assertNotIn("private diagnostic", response.get_json()["message"])
+
+    def test_all_three_sample_vehicles_simulate_and_optimize(self):
+        samples = self.client.get("/api/sample-vehicles").get_json()["vehicles"]
+        self.assertEqual(len(samples), 3)
+        for sample in samples:
+            with self.subTest(sample=sample["id"]):
+                sim = self.client.post("/api/simulate", json={"vehicle_data": sample["data"], "tuning": {}})
+                self.assertEqual(sim.status_code, 200)
+                sim_json = sim.get_json()
+                self.assertTrue(sim_json["stock"]["metrics"]["reached_100_kmh"])
+                self.assertTrue(sim_json["stock"]["metrics"]["cycle_feasible"])
+
+                opt = self.client.post("/api/optimize", json={
+                    "vehicle_data": sample["data"], "stage": 1, "objective": "balanced",
+                    "perf_weight": 0.7, "eff_weight": 0.3,
+                })
+                self.assertEqual(opt.status_code, 200)
+                self.assertEqual(opt.get_json()["status"], "success")
+
+    def test_tuning_field_errors_returned(self):
+        response = self.client.post("/api/simulate", json={
+            "vehicle_data": sample_data(),
+            "tuning": {"ignition_timing_deg": 25, "fuel_trim_pct": -50},
+        })
+        self.assertEqual(response.status_code, 400)
+        result = response.get_json()
+        self.assertIn("tuning.ignition_timing_deg", result["field_errors"])
+        self.assertIn("tuning.fuel_trim_pct", result["field_errors"])

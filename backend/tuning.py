@@ -11,6 +11,15 @@ TUNING_BOUNDS = {
 }
 
 
+class TuningValidationError(ValueError):
+    """ValueError carrying structured per-field tuning validation errors."""
+
+    def __init__(self, errors, field_errors):
+        super().__init__("; ".join(errors))
+        self.errors = errors
+        self.field_errors = field_errors
+
+
 def bounded(value, name, minimum, maximum, integer=False):
     number = integer_number(value, name) if integer else finite_number(value, name)
     if not minimum <= number <= maximum:
@@ -18,22 +27,53 @@ def bounded(value, name, minimum, maximum, integer=False):
     return number
 
 
-def validate_tuning(raw, vehicle):
+def validate_tuning_fields(raw, vehicle=None):
+    """Validate tuning controls, collecting all field-level errors without short-circuiting."""
+    errors = []
+    field_errors = {}
     if not isinstance(raw, dict):
-        raise ValueError("tuning must be a JSON object.")
+        return None, ["tuning must be a JSON object."], {}
+
     unknown = set(raw) - set(TUNING_BOUNDS)
     if unknown:
-        raise ValueError("Unknown tuning parameters: " + ", ".join(sorted(unknown)))
-    defaults = {"ignition_timing_deg": 0.0, "fuel_trim_pct": 0.0,
-                "final_drive_multiplier": 1.0, "shift_rpm_delta": 0,
-                "tyre_pressure_psi": vehicle.wheels["nominal_tyre_pressure_psi"]}
+        errors.append("Unknown tuning parameters: " + ", ".join(sorted(unknown)))
+
+    defaults = {
+        "ignition_timing_deg": 0.0,
+        "fuel_trim_pct": 0.0,
+        "final_drive_multiplier": 1.0,
+        "shift_rpm_delta": 0,
+        "tyre_pressure_psi": vehicle.wheels["nominal_tyre_pressure_psi"] if vehicle else 30.0,
+    }
     for name, value in raw.items():
-        defaults[name] = bounded(value, name, *TUNING_BOUNDS[name], integer=name == "shift_rpm_delta")
-    threshold = min(vehicle.transmission.base_shift_rpm + defaults["shift_rpm_delta"],
-                    vehicle.engine.redline_rpm - 50)
-    if threshold <= vehicle.engine.idle_rpm:
-        raise ValueError("The effective shift threshold must exceed idle RPM.")
-    return defaults
+        if name not in TUNING_BOUNDS:
+            continue
+        minimum, maximum = TUNING_BOUNDS[name]
+        try:
+            defaults[name] = bounded(value, name, minimum, maximum, integer=(name == "shift_rpm_delta"))
+        except ValueError as error:
+            msg = str(error)
+            errors.append(msg)
+            field_errors[f"tuning.{name}"] = f"Must be between {minimum} and {maximum}." if "between" in msg else msg
+
+    if vehicle is not None and "tuning.shift_rpm_delta" not in field_errors:
+        threshold = min(vehicle.transmission.base_shift_rpm + defaults["shift_rpm_delta"],
+                        vehicle.engine.redline_rpm - 50)
+        if threshold <= vehicle.engine.idle_rpm:
+            msg = "The effective shift threshold must exceed idle RPM."
+            errors.append(msg)
+            field_errors["tuning.shift_rpm_delta"] = (
+                f"Effective shift RPM ({threshold}) must exceed idle RPM ({vehicle.engine.idle_rpm})."
+            )
+
+    return (defaults if not errors else None), errors, field_errors
+
+
+def validate_tuning(raw, vehicle):
+    validated, errors, field_errors = validate_tuning_fields(raw, vehicle)
+    if errors:
+        raise TuningValidationError(errors, field_errors)
+    return validated
 
 
 def validate_optimization_settings(raw):

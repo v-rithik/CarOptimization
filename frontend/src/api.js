@@ -1,9 +1,10 @@
 export class ApiError extends Error {
-  constructor(message, status = 0, errors = []) {
+  constructor(message, status = 0, errors = [], fieldErrors = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
+    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -24,8 +25,12 @@ export async function apiRequest(path, body, signal) {
   try { data = await response.json(); }
   catch { throw new ApiError('The API returned an unreadable response.', response.status); }
   if (!response.ok) {
-    throw new ApiError(data.message || (data.errors?.length ? 'Some inputs are invalid. Review the details below.' : 'The request failed.'),
-      response.status, data.errors || []);
+    const fieldErrors = data.field_errors && typeof data.field_errors === 'object' ? data.field_errors : {};
+    const errors = data.errors || [];
+    const fallbackMessage = (errors.length || Object.keys(fieldErrors).length)
+      ? 'Please correct the following inputs:'
+      : 'The request failed.';
+    throw new ApiError(data.message || fallbackMessage, response.status, errors, fieldErrors);
   }
   return data;
 }

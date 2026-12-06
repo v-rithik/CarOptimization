@@ -96,6 +96,21 @@ test('desktop workflow: validation, dynamic inputs, stock/tuned runs and both se
   try {
     await ready(page);
     await checkWidth(page);
+    const sampleSelect = page.locator('#sample-vehicle-select');
+    assert.deepEqual(
+      await sampleSelect.locator('option').allTextContents(),
+      ['Maruti Suzuki Omni', 'Hyundai i20', 'Honda City', 'Custom'],
+    );
+    await sampleSelect.selectOption('hyundai_i20');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'i20');
+    await sampleSelect.selectOption('honda_city');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'City');
+    await sampleSelect.selectOption('custom');
+    assert.equal(await page.locator('#vehicle-manufacturer').inputValue(), '');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), '');
+    assert.equal(await page.locator('#vehicle-mass_kg').inputValue(), '');
+    await sampleSelect.selectOption('maruti_suzuki_omni');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'Omni');
     await page.locator('#vehicle-driver_mass_kg').fill('0');
     const checked = await action(page, 'Validate inputs', '/api/validate');
     assert.equal(checked.data.vehicle.driver_mass_kg, 0);
@@ -123,7 +138,9 @@ test('desktop workflow: validation, dynamic inputs, stock/tuned runs and both se
     await page.getByRole('button', { name: 'Validate inputs', exact: true }).click();
     assert.equal((await invalidPending).status(), 400);
     await page.locator('.notice-danger').waitFor();
+    await page.locator('#vehicle-mass_kg-error').waitFor();
     await page.locator('#vehicle-mass_kg').fill('800');
+    assert.equal(await page.locator('#vehicle-mass_kg-error').count(), 0);
 
     const performance = await action(page, 'Run grid search optimization', '/api/optimize');
     assert.equal(performance.evaluated_count, 324);
@@ -158,6 +175,21 @@ test('mobile and tablet layouts, efficiency search and recoverable API failures'
   try {
     await ready(page);
     await checkWidth(page);
+    const sampleSelect = page.locator('#sample-vehicle-select');
+    assert.deepEqual(
+      await sampleSelect.locator('option').allTextContents(),
+      ['Maruti Suzuki Omni', 'Hyundai i20', 'Honda City', 'Custom'],
+    );
+    await sampleSelect.selectOption('hyundai_i20');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'i20');
+    await sampleSelect.selectOption('honda_city');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'City');
+    await sampleSelect.selectOption('custom');
+    assert.equal(await page.locator('#vehicle-manufacturer').inputValue(), '');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), '');
+    assert.equal(await page.locator('#vehicle-mass_kg').inputValue(), '');
+    await sampleSelect.selectOption('maruti_suzuki_omni');
+    assert.equal(await page.locator('#vehicle-model').inputValue(), 'Omni');
     await page.locator('input[name="objective"][value="efficiency"]').check();
     const result = await action(page, 'Run grid search optimization', '/api/optimize');
     assert.ok(result.recommended.metrics.combined_km_per_liter > result.stock.metrics.combined_km_per_liter);

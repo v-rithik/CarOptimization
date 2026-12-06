@@ -8,7 +8,7 @@ const MANUAL_FIELDS = [
   ['tyre_pressure_psi', 'Tuned tyre pressure (psi)', 20, 50, 0.5],
 ];
 
-export default function TuningPanel({ tuning, settings, options, busy, onTuningChange, onSettingsChange, onAction }) {
+export default function TuningPanel({ tuning, settings, options, busy, onTuningChange, onSettingsChange, onAction, fieldErrors = {} }) {
   const stages = options?.stages || [{ id: 1, label: 'Mild calibration', combination_count: 324 },
     { id: 2, label: 'Extended calibration', combination_count: 1200 }];
   return <Panel id="tuning" title="2. Tuning, objectives & constraints"
@@ -60,11 +60,18 @@ export default function TuningPanel({ tuning, settings, options, busy, onTuningC
       </div>
       <div className="manual-tuning"><h3>Manual tuning controls</h3>
         <p>These settings apply to <strong>Simulate tuning</strong>. Optimization searches its own stage grid.</p>
-        <div className="manual-grid">{MANUAL_FIELDS.map(([key, label, min, max, step]) =>
-          <div className="field" key={key}><label htmlFor={'tuning-' + key}>{label}</label>
-            <input id={'tuning-' + key} type="number" min={min} max={max} step={step}
-              value={tuning[key]} onChange={e => onTuningChange(key, e.target.value)} />
-          </div>)}</div>
+        <div className="manual-grid">{MANUAL_FIELDS.map(([key, label, min, max, step]) => {
+          const error = fieldErrors['tuning.' + key];
+          const inputId = 'tuning-' + key;
+          return <div className={'field' + (error ? ' field-invalid' : '')} key={key}>
+            <label htmlFor={inputId}>{label}</label>
+            <input id={inputId} type="number" min={min} max={max} step={step}
+              value={tuning[key]} onChange={e => onTuningChange(key, e.target.value)}
+              aria-invalid={error ? 'true' : undefined}
+              aria-describedby={error ? inputId + '-error' : undefined} />
+            {error && <span id={inputId + '-error'} className="field-error" role="alert">{error}</span>}
+          </div>;
+        })}</div>
       </div>
       <div className="simulation-actions">
         <button className="button primary" onClick={() => onAction('optimize')}>Run grid search optimization</button>

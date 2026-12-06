@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import {
   requiredNumber, wheelRadius, resizedRatios, formFromVehicle,
   buildVehiclePayload, metricChange, numericTuning, formatted,
+  validateAndBuildVehiclePayload, validateAndBuildTuning, fieldErrorSummary,
 } from '../src/data.js';
 
 const sample = JSON.parse(await readFile(new URL('../../data/sample_vehicle.json', import.meta.url), 'utf8'));
@@ -53,4 +54,34 @@ test('metric improvements use the correct direction and handle undefined values'
   assert.equal(metricChange(null, 1), null);
   assert.equal(formatted(null), 'N/A');
   assert.deepEqual(numericTuning({ ignition_timing_deg: '0' }), { ignition_timing_deg: 0 });
+});
+
+test('multi-field form validation collects missing, invalid JSON, and domain errors together', () => {
+  const form = formFromVehicle(sample);
+  form.vehicle.mass_kg = '';
+  form.engine.redline_rpm = '4000';
+  form.transmission.gear_ratios[0] = '-1';
+  const result = validateAndBuildVehiclePayload(form, '[', sample);
+  assert.equal(result.valid, false);
+  assert.ok(result.fieldErrors['vehicle.mass_kg']);
+  assert.ok(result.fieldErrors['engine.redline_rpm']);
+  assert.ok(result.fieldErrors['transmission.gear_ratios.0']);
+  assert.ok(result.fieldErrors['engine.torque_curve_points']);
+  const summary = fieldErrorSummary(result.fieldErrors);
+  assert.ok(summary.some(line => line.includes('Curb mass (kg)')));
+  assert.ok(summary.some(line => line.includes('Redline RPM')));
+});
+
+test('tuning validation collects all invalid tuning fields together', () => {
+  const result = validateAndBuildTuning({
+    ignition_timing_deg: '',
+    fuel_trim_pct: '-50',
+    final_drive_multiplier: '1',
+    shift_rpm_delta: '1.5',
+    tyre_pressure_psi: '30',
+  });
+  assert.equal(result.valid, false);
+  assert.ok(result.fieldErrors['tuning.ignition_timing_deg']);
+  assert.ok(result.fieldErrors['tuning.fuel_trim_pct']);
+  assert.ok(result.fieldErrors['tuning.shift_rpm_delta']);
 });

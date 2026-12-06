@@ -1,4 +1,4 @@
-# Vehicle Tuning & Simulation Lab
+# CarOptimization
 
 Educational vehicle specification, longitudinal dynamics, fuel economy, and multi-objective tuning dashboard.
 

@@ -1,0 +1,60 @@
+{
+  "vehicle": {
+    "manufacturer": "Honda",
+    "model": "City",
+    "year": 2022,
+    "mass_kg": 1150,
+    "driver_mass_kg": 75,
+    "description": "Illustrative demo specifications for a compact petrol sedan with a six-speed manual FWD transmission (not manufacturer-certified)."
+  },
+  "engine": {
+    "displacement_cc": 1498,
+    "cylinders": 4,
+    "fuel_type": "petrol",
+    "aspiration": "naturally_aspirated",
+    "stock_power_ps": 121.0,
+    "power_rpm": 6600,
+    "peak_torque_nm": 145.0,
+    "peak_torque_rpm": 4300,
+    "idle_rpm": 750,
+    "redline_rpm": 7000
+  },
+  "transmission": {
+    "type": "manual",
+    "num_gears": 6,
+    "gear_ratios": [
+      3.462,
+      1.87,
+      1.241,
+      0.946,
+      0.767,
+      0.659
+    ],
+    "final_drive": 4.294,
+    "drivetrain": "FWD",
+    "drivetrain_efficiency": 0.89
+  },
+  "wheels": {
+    "tyre_width_mm": 185,
+    "aspect_ratio": 60,
+    "rim_diameter_in": 16,
+    "tyre_pressure_psi": 32.0,
+    "wheel_radius_m": 0.3142
+  },
+  "aerodynamics": {
+    "drag_coefficient": 0.29,
+    "frontal_area_m2": 2.28
+  },
+  "resistance": {
+    "rolling_resistance_coeff": 0.011
+  },
+  "provenance_and_scientific_notes": {
+    "reference_dataset": "Illustrative demo specifications for Honda City; not manufacturer-certified specifications.",
+    "driver_mass_kg": "Assumed test occupant mass: 75 kg.",
+    "drivetrain_efficiency": "Assumed FWD manual mechanical efficiency: 0.89.",
+    "wheel_radius_m": "Calculated from the supplied tyre dimensions using the ISO sizing equation.",
+    "drag_coefficient": "Modelled demo estimate for a compact sedan.",
+    "frontal_area_m2": "Modelled demo frontal-area estimate.",
+    "rolling_resistance_coeff": "Assumed radial-tyre rolling resistance coefficient."
+  }
+}
