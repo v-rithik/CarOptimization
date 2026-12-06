@@ -6,6 +6,8 @@ Educational vehicle specification, longitudinal dynamics, fuel economy, and mult
 
 The application has no database. Vehicle specifications are JSON, calculations run in Python, and React owns form and presentation state.
 
+## Public URL: https://caroptimization.onrender.com/
+
 ## Start the application on Windows
 
 Run commands from the stated folders in two PowerShell terminals.
