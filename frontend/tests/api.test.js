@@ -17,10 +17,20 @@ test('API sends JSON POST bodies and parses successful results', async () => {
 
 test('API validation failures retain HTTP status and field errors', async () => {
   const original = globalThis.fetch;
-  globalThis.fetch = async () => ({ ok: false, status: 400, json: async () => ({ errors: ['mass must be positive'] }) });
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 400,
+    json: async () => ({
+      errors: ['mass must be positive'],
+      field_errors: { 'vehicle.mass_kg': 'Must be greater than 0.' },
+    }),
+  });
   try {
     await assert.rejects(apiRequest('/api/validate', {}), error =>
-      error instanceof ApiError && error.status === 400 && error.errors[0].includes('mass'));
+      error instanceof ApiError
+      && error.status === 400
+      && error.errors[0].includes('mass')
+      && error.fieldErrors['vehicle.mass_kg'] === 'Must be greater than 0.');
   } finally { globalThis.fetch = original; }
 });
 

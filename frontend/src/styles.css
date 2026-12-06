@@ -20,7 +20,10 @@ fieldset { min-width: 0; }
 .eyebrow { color: var(--blue); font-size: .68rem; font-weight: 800; letter-spacing: .11em; }
 .branding h1 { font-size: clamp(1.4rem, 2vw, 1.8rem); letter-spacing: -.035em; }
 .branding p { color: var(--muted); font-size: .82rem; }
-.header-actions, .simulation-actions { display: flex; gap: .65rem; flex-wrap: wrap; }
+.header-actions, .simulation-actions { display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; }
+.sample-selector { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.sample-selector label { font-size: .76rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; }
+.sample-selector select { width: auto; min-width: 195px; max-width: 100%; border-color: #0284c7; color: #e0f2fe; font-family: inherit; font-size: .82rem; font-weight: 600; padding: .52rem .7rem; }
 .button { border: 1px solid transparent; border-radius: 6px; padding: .65rem 1rem; font-size: .83rem; font-weight: 700; transition: background .15s; }
 .primary { background: #0284c7; color: white; }
 .primary:hover:not(:disabled) { background: #0369a1; }
@@ -61,6 +64,9 @@ input:not([type=radio]):not([type=range]), select, textarea, .computed-value {
 input:focus, select:focus, textarea:focus { outline: 2px solid #38bdf855; outline-offset: 1px; border-color: #38bdf8; }
 input:disabled, select:disabled, textarea:disabled { opacity: .6; }
 .field small, .hint, .slider-field small, .optional-data small { font-size: .72rem; color: #a0aec0; line-height: 1.4; }
+.field-invalid input:not([type=radio]):not([type=range]), .field-invalid select, .field-invalid textarea, .field-invalid .computed-value { border-color: var(--red); background: #2a121d; }
+.field-invalid input:focus, .field-invalid select:focus, .field-invalid textarea:focus { outline-color: #fb718555; border-color: var(--red); }
+.field-error { color: #fda4af; font-size: .72rem; line-height: 1.35; font-weight: 500; }
 .computed-value { color: #93c5fd; background: #1e293b; }
 .gear-section { border-top: 1px dashed var(--border); margin-top: 1rem; padding-top: .8rem; }
 .field-caption { font-size: .77rem; font-weight: 600; margin-bottom: .6rem; color: #cbd5e1; }
@@ -176,6 +182,8 @@ tbody tr:hover { background: #33415544; }
   .branding h1 { font-size: 1.35rem; }
   .branding p { font-size: .7rem; }
   .header-actions .button { flex: 1; font-size: .75rem; padding: .55rem .6rem; }
+  .sample-selector { width: 100%; }
+  .sample-selector select { flex: 1; min-width: 0; }
   .methodology { padding: .8rem; }
   .methodology p { font-size: .75rem; }
   .scorecards, .manual-grid, .math-grid { grid-template-columns: 1fr; }

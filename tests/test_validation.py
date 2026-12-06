@@ -161,6 +161,23 @@ class TestVehicleValidation(unittest.TestCase):
         )
         self.assertTrue(result["valid"])
         self.assertTrue(result["warnings"])
+        self.assertEqual(result["field_errors"], {})
+
+    def test_multiple_field_errors_reported_together(self):
+        data = copy.deepcopy(self.sample)
+        data["vehicle"]["mass_kg"] = 0
+        data["engine"]["redline_rpm"] = 4000
+        data["transmission"]["gear_ratios"][1] = -2
+        data["engine"]["torque_curve_points"] = [[850, 40], [3000, 55]]
+
+        result = validate_vehicle_input(data)
+        self.assertFalse(result["valid"])
+        field_errors = result["field_errors"]
+        self.assertIn("vehicle.mass_kg", field_errors)
+        self.assertIn("engine.redline_rpm", field_errors)
+        self.assertIn("transmission.gear_ratios.1", field_errors)
+        self.assertIn("engine.torque_curve_points", field_errors)
+        self.assertIn("Rated Power RPM", field_errors["engine.redline_rpm"])
 
 
 if __name__ == "__main__":

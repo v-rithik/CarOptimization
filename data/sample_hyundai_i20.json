@@ -1,0 +1,59 @@
+{
+  "vehicle": {
+    "manufacturer": "Hyundai",
+    "model": "i20",
+    "year": 2021,
+    "mass_kg": 1065,
+    "driver_mass_kg": 75,
+    "description": "Illustrative demo specifications for a compact petrol hatchback with a five-speed manual FWD transmission (not manufacturer-certified)."
+  },
+  "engine": {
+    "displacement_cc": 1197,
+    "cylinders": 4,
+    "fuel_type": "petrol",
+    "aspiration": "naturally_aspirated",
+    "stock_power_ps": 83.0,
+    "power_rpm": 6000,
+    "peak_torque_nm": 115.0,
+    "peak_torque_rpm": 4200,
+    "idle_rpm": 750,
+    "redline_rpm": 6500
+  },
+  "transmission": {
+    "type": "manual",
+    "num_gears": 5,
+    "gear_ratios": [
+      3.769,
+      2.045,
+      1.37,
+      1.036,
+      0.839
+    ],
+    "final_drive": 4.294,
+    "drivetrain": "FWD",
+    "drivetrain_efficiency": 0.88
+  },
+  "wheels": {
+    "tyre_width_mm": 185,
+    "aspect_ratio": 60,
+    "rim_diameter_in": 15,
+    "tyre_pressure_psi": 33.0,
+    "wheel_radius_m": 0.3015
+  },
+  "aerodynamics": {
+    "drag_coefficient": 0.32,
+    "frontal_area_m2": 2.24
+  },
+  "resistance": {
+    "rolling_resistance_coeff": 0.012
+  },
+  "provenance_and_scientific_notes": {
+    "reference_dataset": "Illustrative demo specifications for Hyundai i20; not manufacturer-certified specifications.",
+    "driver_mass_kg": "Assumed test occupant mass: 75 kg.",
+    "drivetrain_efficiency": "Assumed FWD manual mechanical efficiency: 0.88.",
+    "wheel_radius_m": "Calculated from the supplied tyre dimensions using the ISO sizing equation.",
+    "drag_coefficient": "Modelled demo estimate for a compact hatchback.",
+    "frontal_area_m2": "Modelled demo frontal-area estimate.",
+    "rolling_resistance_coeff": "Assumed radial-tyre rolling resistance coefficient."
+  }
+}

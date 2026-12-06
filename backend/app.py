@@ -8,11 +8,53 @@ from backend.validation import validate_vehicle_input
 from backend.vehicle_model import Vehicle
 from backend.evaluation import evaluate_vehicle
 from backend.optimizer import GridSearchOptimizer, improvement_percentages, optimization_options
-from backend.tuning import validate_tuning, validate_optimization_settings, TUNING_BOUNDS
+from backend.tuning import (
+    validate_tuning,
+    validate_tuning_fields,
+    validate_optimization_settings,
+    TUNING_BOUNDS,
+)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SAMPLE_FILE = PROJECT_ROOT / "data" / "sample_vehicle.json"
+SAMPLE_VEHICLES = [
+    {
+        "id": "maruti_suzuki_omni",
+        "label": "Maruti Suzuki Omni",
+        "file": SAMPLE_FILE,
+    },
+    {
+        "id": "hyundai_i20",
+        "label": "Hyundai i20",
+        "file": PROJECT_ROOT / "data" / "sample_hyundai_i20.json",
+    },
+    {
+        "id": "honda_city",
+        "label": "Honda City",
+        "file": PROJECT_ROOT / "data" / "sample_honda_city.json",
+    },
+]
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
+
+
+def _load_sample_entry(entry, logger):
+    try:
+        data = json.loads(entry["file"].read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        abort(404, description="Reference vehicle data file not found.")
+    except (OSError, json.JSONDecodeError):
+        logger.exception("Unable to read the reference dataset.")
+        abort(500, description="Unable to load reference vehicle data.")
+    checked = validate_vehicle_input(data)
+    if not checked["valid"]:
+        logger.error("Reference validation failed: %s", checked["errors"])
+        abort(500, description="Reference vehicle data is invalid.")
+    return {
+        "id": entry["id"],
+        "label": entry["label"],
+        "data": checked["data"],
+        "warnings": checked["warnings"],
+    }
 
 
 def create_app():
@@ -27,7 +69,9 @@ def create_app():
 
     @app.errorhandler(ValueError)
     def handle_value_error(error):
-        return jsonify(status="invalid", message=str(error), errors=[str(error)]), 400
+        errors = getattr(error, "errors", [str(error)])
+        field_errors = getattr(error, "field_errors", {})
+        return jsonify(status="invalid", message=str(error), errors=errors, field_errors=field_errors), 400
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error):
@@ -61,18 +105,20 @@ def create_app():
 
     @app.get("/api/sample-vehicle")
     def sample_vehicle():
-        try:
-            data = json.loads(SAMPLE_FILE.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            abort(404, description="Reference vehicle data file not found.")
-        except (OSError, json.JSONDecodeError):
-            app.logger.exception("Unable to read the reference dataset.")
-            abort(500, description="Unable to load reference vehicle data.")
-        checked = validate_vehicle_input(data)
-        if not checked["valid"]:
-            app.logger.error("Reference validation failed: %s", checked["errors"])
-            abort(500, description="Reference vehicle data is invalid.")
-        return jsonify(status="success", data=checked["data"], warnings=checked["warnings"])
+        sample_id = request.args.get("id")
+        if sample_id is None:
+            entry = SAMPLE_VEHICLES[0]
+        else:
+            entry = next((item for item in SAMPLE_VEHICLES if item["id"] == sample_id), None)
+            if entry is None:
+                abort(404, description="Requested sample vehicle not found.")
+        loaded = _load_sample_entry(entry, app.logger)
+        return jsonify(status="success", **loaded)
+
+    @app.get("/api/sample-vehicles")
+    def sample_vehicles():
+        vehicles = [_load_sample_entry(entry, app.logger) for entry in SAMPLE_VEHICLES]
+        return jsonify(status="success", default_id=SAMPLE_VEHICLES[0]["id"], vehicles=vehicles)
 
     @app.post("/api/validate")
     def validate_vehicle():
@@ -83,9 +129,21 @@ def create_app():
     @app.post("/api/simulate")
     def simulate():
         payload = json_object()
-        vehicle, warnings = requested_vehicle(payload)
-        if vehicle is None:
-            return warnings
+        checked = validate_vehicle_input(payload.get("vehicle_data"))
+        if not checked["valid"]:
+            _, tuning_errors, tuning_field_errors = validate_tuning_fields(payload.get("tuning", {}), None)
+            merged_errors = list(checked["errors"]) + tuning_errors
+            merged_field_errors = {**checked["field_errors"], **tuning_field_errors}
+            return jsonify(
+                status="invalid",
+                valid=False,
+                errors=merged_errors,
+                field_errors=merged_field_errors,
+                warnings=checked["warnings"],
+                data=None,
+            ), 400
+        vehicle = Vehicle.from_dict(checked["data"])
+        warnings = checked["warnings"]
         tuning = validate_tuning(payload.get("tuning", {}), vehicle)
         stock = evaluate_vehicle(vehicle)
         tuned_vehicle = vehicle.clone()
