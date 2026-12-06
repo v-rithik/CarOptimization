@@ -61,7 +61,7 @@ Flask's debug server is intended for local educational development. A public dep
 
 ## Application workflow
 
-1. Load the reference Omni dataset or edit all vehicle fields.
+1. Load the reference dataset or edit all vehicle fields.
 2. Check the data-source tags: reference template, modelled value, assumption, or user input.
 3. Validate inputs. Blank fields are not silently replaced by reference values; zero driver mass is preserved.
 4. Simulate stock, or change the manual tuning controls and simulate that configuration.
