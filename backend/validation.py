@@ -43,6 +43,26 @@ def validate_vehicle_input(data):
     if errors:
         return result()
 
+    # JSON may contain non-finite numbers accepted by Python's decoder.
+    stack = [(data, 0)]
+    while stack:
+        value, depth = stack.pop()
+        if depth > 60:
+            errors.append("Vehicle data is nested too deeply.")
+            return result()
+        if isinstance(value, dict):
+            stack.extend((item, depth + 1) for item in value.values())
+        elif isinstance(value, list):
+            stack.extend((item, depth + 1) for item in value)
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            try:
+                finite = math.isfinite(float(value))
+            except (ValueError, OverflowError):
+                finite = False
+            if not finite:
+                errors.append("All numeric values in vehicle data must be finite.")
+                return result()
+
     normalized = copy.deepcopy(data)
 
     def number(section, field, minimum=None, maximum=None,
@@ -103,16 +123,16 @@ def validate_vehicle_input(data):
     text("vehicle", "manufacturer")
     text("vehicle", "model")
     number("vehicle", "year", 1886, 2100, integer=True)
-    mass = number("vehicle", "mass_kg", 0, strict_minimum=True)
-    number("vehicle", "driver_mass_kg", 0)
+    mass = number("vehicle", "mass_kg", 0, 1000000, strict_minimum=True)
+    number("vehicle", "driver_mass_kg", 0, 100000)
 
-    number("engine", "displacement_cc", 0, strict_minimum=True)
+    number("engine", "displacement_cc", 0, 12000, strict_minimum=True)
     number("engine", "cylinders", 1, 16, integer=True)
     text("engine", "fuel_type", ("petrol", "diesel"))
     text("engine", "aspiration",
          ("naturally_aspirated", "turbocharged"))
-    number("engine", "stock_power_ps", 0, strict_minimum=True)
-    number("engine", "peak_torque_nm", 0, strict_minimum=True)
+    number("engine", "stock_power_ps", 0, 2000, strict_minimum=True)
+    number("engine", "peak_torque_nm", 0, 3000, strict_minimum=True)
 
     idle = number("engine", "idle_rpm", 400, 18000,
                   integer=True, strict_minimum=True)
@@ -131,9 +151,16 @@ def validate_vehicle_input(data):
                 "< peak power < redline."
             )
 
+    if all(value is not None for value in rpms) and redline - idle <= 200:
+        errors.append("Redline must exceed idle by more than 200 RPM for the shift model.")
+    if "base_shift_rpm" in data["transmission"]:
+        base = number("transmission", "base_shift_rpm", 1, 18000, integer=True)
+        if base is not None and idle is not None and base <= idle:
+            errors.append("Base shift RPM must exceed idle RPM.")
+
     gear_count = number("transmission", "num_gears", 1, 10,
                         integer=True)
-    number("transmission", "final_drive", 0, strict_minimum=True)
+    number("transmission", "final_drive", 0.1, 20)
     number("transmission", "drivetrain_efficiency", 0.40, 0.98,
            strict_minimum=True)
     text("transmission", "drivetrain", ("FWD", "RWD", "AWD"))
@@ -155,10 +182,10 @@ def validate_vehicle_input(data):
                 isinstance(ratio, bool)
                 or not isinstance(ratio, (int, float))
                 or not math.isfinite(ratio)
-                or ratio <= 0
+                or not 0.05 <= ratio <= 20
             ):
                 errors.append(
-                    f"Gear {index} ratio must be a finite positive number."
+                    f"Gear {index} ratio must be a finite number between 0.05 and 20."
                 )
 
     width = number("wheels", "tyre_width_mm", 50, 450,
